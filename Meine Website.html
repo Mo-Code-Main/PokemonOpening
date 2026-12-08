@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Fatale Flammen – Pokémon Booster Simulator</title>
+<style>
+:root{
+  --bg:#090d18;--panel:#121a2b;--panel2:#18243a;--line:#34445f;
+  --text:#f5f7fc;--muted:#aab6ca;--gold:#f5c75e;--red:#e84b4b;
+  --blue:#76baff;--green:#7ee0b0;--shadow:0 18px 50px #0008;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#263b62 0,#111a2d 38%,var(--bg) 78%);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+header{padding:26px 18px 18px;text-align:center}
+.logo{display:inline-flex;align-items:center;gap:10px;color:var(--gold);font-weight:950;letter-spacing:.13em;font-size:clamp(1.5rem,4vw,2.6rem);text-shadow:0 3px 0 #7e3c24,0 0 24px #e8a43b55}
+.subtitle{color:var(--muted);margin:8px 0 0}
+.shell{width:min(1200px,calc(100% - 28px));margin:auto}
+.top-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0}
+.stat{background:linear-gradient(145deg,#1b2941,#111a2b);border:1px solid var(--line);border-radius:16px;padding:15px;text-align:left;box-shadow:var(--shadow)}
+.stat small{display:block;color:var(--muted);font-size:.76rem;text-transform:uppercase;letter-spacing:.08em}
+.stat strong{display:block;font-size:1.35rem;margin-top:5px;color:var(--gold)}
+nav{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:20px 0}
+.nav-btn,.primary,.secondary,.danger{border:1px solid var(--line);border-radius:12px;padding:11px 16px;font-weight:750;color:var(--text);background:#1b2941;transition:.2s}
+.nav-btn:hover,.secondary:hover{border-color:var(--gold);transform:translateY(-1px)}
+.nav-btn.active{background:linear-gradient(135deg,#f7d77a,#eaa63e);color:#291b0b;border-color:#ffe39a}
+.primary{background:linear-gradient(135deg,#f7d77a,#e99a36);color:#2a1a08;border:0;box-shadow:0 8px 25px #eaa63e35}
+.primary:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.secondary{background:#202e46}
+.danger{background:#48212c;border-color:#874252;color:#ffdce2}
+.page{display:none;animation:fade .3s ease}.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.panel{background:linear-gradient(145deg,#17243aee,#101827f2);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,26px);box-shadow:var(--shadow);margin:16px 0}
+h1,h2,h3{margin-top:0}h2{font-size:1.35rem}
+.muted{color:var(--muted)}.tiny{font-size:.8rem;color:var(--muted)}
+.booster-area{text-align:center;padding:12px 0 22px}
+.pack{position:relative;width:210px;height:290px;margin:20px auto 24px;border-radius:19px;border:2px solid #f7d77a;background:linear-gradient(145deg,#e9a23a 0%,#bd3f2d 38%,#30234c 100%);box-shadow:0 0 0 5px #f7d77a1b,0 20px 55px #0009,0 0 38px #e69a3d55;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:12px;overflow:hidden;cursor:pointer;transition:transform .25s}
+.pack:before{content:"";position:absolute;inset:-50%;background:linear-gradient(115deg,transparent 38%,#ffffff42 48%,transparent 57%);transform:translateX(-70%) rotate(12deg);animation:shine 3.2s infinite;pointer-events:none;z-index:2}
+@keyframes shine{to{transform:translateX(70%) rotate(12deg)}}
+.pack:hover{transform:translateY(-5px) rotate(-1deg)}
+.pack .pack-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#101827;z-index:1}
+.pack .pack-fallback{position:relative;z-index:1;width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:16px 8px;text-shadow:0 3px 5px #5a160f}
+.pack .flame{font-size:3.8rem;filter:drop-shadow(0 4px 8px #5b160e)}
+.pack strong{font-size:1.35rem;line-height:1.05;letter-spacing:.06em;text-align:center}
+.pack span{font-weight:900;letter-spacing:.12em;font-size:.68rem;text-align:center}
+.pack .set-logo{max-width:155px;max-height:85px;object-fit:contain;filter:drop-shadow(0 3px 8px #0009)}
+.pack.has-art{padding:0;background:#101827}
+.pack.has-art .pack-fallback{display:none}
+.pack>*{position:relative}
+.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.status{min-height:25px;color:var(--gold);font-weight:700;margin:14px 0}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;margin:20px 0}
+.card{position:relative;background:linear-gradient(150deg,#253550,#131d30);border:2px solid #52617a;border-radius:15px;padding:8px;text-align:center;box-shadow:0 10px 24px #0005;overflow:hidden;animation:cardIn .45s both}
+@keyframes cardIn{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
+.card img{display:block;width:100%;aspect-ratio:2.5/3.5;object-fit:contain;border-radius:9px;background:#0c1422}
+.card h3{font-size:.9rem;margin:9px 2px 5px;min-height:2.2em}
+.card .rarity{font-size:.74rem;color:#cbd5e1;margin:4px}
+.card .price{color:var(--gold);font-weight:850;margin:7px 0}
+.card .qty{font-size:.8rem;color:var(--green)}
+.card button{font-size:.75rem;padding:7px 9px;margin:5px 0}
+.rarity-common{border-color:#64748b}.rarity-uncommon{border-color:#69a68a}
+.rarity-rare{border-color:#69a8ff;box-shadow:0 0 18px #3989ff35}
+.rarity-double{border-color:#c28aff;box-shadow:0 0 22px #9a5cff50}
+.rarity-illustration{border-color:#f6a4d7;box-shadow:0 0 24px #ff63bd66}
+.rarity-special{border-color:#ffda6a;box-shadow:0 0 28px #ffc83d88, inset 0 0 18px #ffc83d16}
+.hit-banner{display:none;padding:15px;border:1px solid #f6d36c;border-radius:14px;color:#ffe49a;background:linear-gradient(90deg,#70421c,#45321e);font-weight:900;letter-spacing:.08em}
+.hit-banner.show{display:block;animation:pop .55s}
+@keyframes pop{50%{transform:scale(1.035)}}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:15px 0}
+.toolbar input,.toolbar select{background:#0d1626;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;min-width:150px}
+.toolbar input{flex:1}
+.progress{height:9px;background:#0b1321;border-radius:99px;overflow:hidden;margin:9px 0 16px}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,#70b9ff,#f5c75e);width:0;transition:width .3s}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat-box{background:#0d1728;border:1px solid var(--line);border-radius:14px;padding:15px}
+.stat-box strong{display:block;color:var(--gold);font-size:1.3rem;margin-top:5px}
+.odds-list{display:grid;gap:12px}
+.odds-row{display:grid;grid-template-columns:130px 1fr 60px;gap:10px;align-items:center}
+.odds-track{height:10px;background:#0b1321;border-radius:99px;overflow:hidden}
+.odds-track span{display:block;height:100%;background:linear-gradient(90deg,#6ab5ff,#f5c75e);border-radius:99px}
+.empty{padding:35px 15px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+footer{text-align:center;color:#8492a8;font-size:.78rem;padding:28px 12px 40px}
+.overlay{position:fixed;inset:0;background:#030711eF;z-index:10;display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.show{display:flex}
+.reveal-box{width:min(420px,100%);text-align:center}
+.reveal-card{width:min(260px,75vw);margin:15px auto;transform-style:preserve-3d;animation:flip .7s ease}
+@keyframes flip{0%{transform:rotateY(90deg) scale(.8);opacity:0}100%{transform:rotateY(0) scale(1);opacity:1}}
+.reveal-card img{width:100%;border-radius:15px;box-shadow:0 0 45px #f5c75e55}
+@media(max-width:650px){.top-stats{grid-template-columns:repeat(2,1fr)}.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:6px}.odds-row{grid-template-columns:100px 1fr 48px;font-size:.85rem}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🔥 FATALE FLAMMEN</div>
+  <p class="subtitle">Dein persönlicher Pokémon-Booster-Simulator</p>
+</header>
+<main class="shell">
+  <div class="top-stats">
+    <div class="stat"><small>Booster geöffnet</small><strong id="topPacks">0</strong></div>
+    <div class="stat"><small>Karten gesammelt</small><strong id="topCards">0</strong></div>
+    <div class="stat"><small>Sammlungswert*</small><strong id="topValue">0,00 €</strong></div>
+    <div class="stat"><small>Seltene Treffer</small><strong id="topHits">0</strong></div>
+    <div class="stat"><small>In-Game-Münzen</small><strong id="topCoins">25 🪙</strong></div>
+  </div>
+  <nav>
+    <button class="nav-btn active" data-page="opening">📦 Booster öffnen</button>
+    <button class="nav-btn" data-page="collection">📚 Sammlung</button>
+    <button class="nav-btn" data-page="stats">📊 Statistiken</button>
+    <button class="nav-btn" data-page="odds">🎯 Drop-Chancen</button>
+  </nav>
+
+  <section id="opening" class="page active">
+    <div class="panel booster-area">
+      <h2>Bereit für deinen nächsten Pull?</h2>
+      <p class="muted">Wähle eine Pokémon-Erweiterung und öffne deinen Booster!</p>
+      <div class="toolbar" style="justify-content:center">
+        <label for="setSelect" class="tiny">Erweiterung:</label>
+        <select id="setSelect" aria-label="Pokémon-Erweiterung auswählen" style="min-width:min(320px,90vw)">
+          <option value="">Erweiterungen werden geladen …</option>
+        </select>
+      </div>
+      <div class="pack" id="packArt" role="button" tabindex="0" aria-label="Booster öffnen">
+        <img class="pack-image" id="packImage" alt="Booster-Verpackung" hidden>
+        <div class="pack-fallback" id="packFallback">
+          <div class="flame">🔥</div>
+          <img class="set-logo" id="packSetLogo" alt="" hidden>
+          <strong id="packSetName">FATALE<br>FLAMMEN</strong>
+          <span>10 KARTEN · BOOSTER</span>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="primary" id="openButton" disabled>Booster öffnen</button>
+        <button class="secondary" id="openFiveButton" disabled>5 Booster öffnen</button>
+      </div>
+      <p class="status" id="status" aria-live="polite">Karten werden geladen …</p>
+      <div class="hit-banner" id="hitBanner">✨ UNGLAUBLICHER PULL! ✨</div>
+    </div>
+    <div class="panel">
+      <h2>Deine letzten gezogenen Karten</h2>
+      <p class="tiny">Klicke auf eine Karte, um sie groß zu sehen.</p>
+      <div id="pulledCards" class="cards-grid"><div class="empty">Öffne deinen ersten Booster!</div></div>
+      <h3 id="packValue" class="muted"></h3>
+    </div>
+  </section>
+
+  <section id="collection" class="page">
+    <div class="panel">
+      <h2>📚 Deine Kartensammlung</h2>
+      <p class="muted">Alle gezogenen Karten werden automatisch in diesem Browser gespeichert. Verkaufe einzelne Karten oder deine ganze Sammlung gegen In-Game-Münzen.</p>
+      <div class="controls" style="margin:12px 0"><button class="primary" id="sellAllButton">Ganze Sammlung verkaufen</button></div>
+      <p class="tiny" id="sellInfo">Münzwerte: häufig 1 · nicht so häufig 2 · selten 3 · doppelt selten 6 · Illustration 10 · Spezial 15</p>
+      <div class="progress"><span id="collectionProgress"></span></div>
+      <p class="tiny" id="progressText">0 verschiedene Karten gesammelt</p>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="🔎 Karte suchen …">
+        <select id="rarityFilter"><option value="">Alle Seltenheiten</option><option value="common">Häufig</option><option value="uncommon">Nicht so häufig</option><option value="rare">Selten</option><option value="double">Doppelt selten / Pokémon-ex</option><option value="illustration">Illustration</option><option value="special">Spezial / Hyper</option></select>
+        <select id="sortBy"><option value="name">Name A–Z</option><option value="price">Wert: teuer zuerst</option><option value="quantity">Anzahl: viel zuerst</option><option value="rarity">Seltenheit</option></select>
+      </div>
+      <div id="collectionCards" class="cards-grid"></div>
+      <div class="controls">
+        <button class="secondary" id="exportButton">Sammlung exportieren</button>
+        <button class="secondary" id="importButton">Backup importieren</button>
+        <input id="importFile" type="file" accept="application/json" hidden>
+        <button class="danger" id="clearButton">Sammlung löschen</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="stats" class="page">
+    <div class="panel">
+      <h2>📊 Deine Statistiken</h2>
+      <div class="stat-grid">
+        <div class="stat-box">Geöffnete Booster<strong id="sPacks">0</strong></div>
+        <div class="stat-box">Gezogene Karten<strong id="sCards">0</strong></div>
+        <div class="stat-box">Verschiedene Karten<strong id="sUnique">0</strong></div>
+        <div class="stat-box">Doppelte Karten<strong id="sDuplicates">0</strong></div>
+        <div class="stat-box">Seltene Treffer<strong id="sHits">0</strong></div>
+        <div class="stat-box">Bester Kartenwert*<strong id="sBest">0,00 €</strong></div>
+        <div class="stat-box">Wert der Sammlung*<strong id="sValue">0,00 €</strong></div>
+        <div class="stat-box">Durchschnitt pro Booster*<strong id="sAverage">0,00 €</strong></div>
+      </div>
+      <p class="tiny">* Preisangaben sind nur verfügbar, wenn die API Preisdaten liefert. Sie sind keine verbindlichen Marktpreise.</p>
+    </div>
+  </section>
+
+  <section id="odds" class="page">
+    <div class="panel">
+      <h2>🎯 Ziehungswahrscheinlichkeiten</h2>
+      <p class="muted">Diese Simulator-Chancen gelten für den letzten Karten-Slot. Sie sind eine eigene Spielsimulation und keine Garantie für echte Produkt-Booster.</p>
+      <div class="odds-list" id="oddsList"></div>
+      <p class="tiny">Die Karten werden aus den verfügbaren Karten der geladenen Erweiterung gezogen. Ist eine Seltenheitsgruppe leer, wird auf verfügbare Karten ausgewichen.</p>
+    </div>
+  </section>
+</main>
+<footer>
+  Ein Fanprojekt zu Übungs- und Unterhaltungszwecken. Pokémon und alle zugehörigen Namen/Abbildungen gehören ihren jeweiligen Rechteinhabern.
+  <br>Preise und Karteninformationen können unvollständig sein. Keine Verbindung zu Nintendo, Creatures oder The Pokémon Company.
+</footer>
+
+<div class="overlay" id="revealOverlay" role="dialog" aria-modal="true" aria-label="Karten-Reveal">
+  <div class="reveal-box">
+    <p class="muted" id="revealCounter">Karte 1 von 10</p>
+    <div class="reveal-card" id="revealCard"></div>
+    <h2 id="revealName"></h2>
+    <p id="revealRarity" class="muted"></p>
+    <button class="primary" id="nextReveal">Nächste Karte</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const API="https://api.tcgdex.net/v2/de";
+const STORAGE_KEY="fataleFlammenSimulator_v2";
+const LEGACY_COLLECTION="pokemonCollection", LEGACY_COUNT="pokemonCount";
+const $=id=>document.getElementById(id);
+const euro=n=>Number(n||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+let allCards=[],collection={},packCount=0,hitCount=0,coins=25,busy=false;
+let currentPack=[],revealIndex=0,lastPackValue=0;
+const rarityOrder={common:1,uncommon:2,rare:3,double:4,illustration:5,special:6};
+const rarityNames={common:"Häufig",uncommon:"Nicht so häufig",rare:"Selten",double:"Doppelt selten",illustration:"Illustration",special:"Spezial / Hyper"};
+const odds=[
+  {key:"common",label:"Häufig",chance:77},
+  {key:"rare",label:"Selten",chance:15},
+  {key:"double",label:"Doppelt selten",chance:5},
+  {key:"illustration",label:"Illustration",chance:2.5},
+  {key:"special",label:"Spezial / Hyper",chance:.5}
+];
+function classify(card){
+  const r=String(card.rarity||"").toLowerCase();
+  if(/hyper|special illustration|special art|alt art/.test(r))return "special";
+  if(/illustration|ultra rare|full art/.test(r))return "illustration";
+  if(/double rare|pokémon-ex|pokemon-ex| v ex| ex$|vmax|vstar/.test(r))return "double";
+  if(/uncommon/.test(r))return "uncommon";
+  if(/rare|holo/.test(r))return "rare";
+  return "common";
+}
+function getPrice(card){
+  const p=card.pricing?.cardmarket||card.pricing?.tcgplayer;
+  if(!p)return 0;
+  const values=[p["avg-holo"],p.avg,p["low-holo"],p.low,p.marketPrice].filter(v=>typeof v==="number"&&Number.isFinite(v)&&v>0);
+  return values[0]||0;
+}
+function imageUrl(card){return card.image?(card.image.endsWith(".jpg")||card.image.endsWith(".png")?card.image:card.image+"/high.webp"):""}
+function persist(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({collection,packCount,hitCount,coins}));
+  updateStats();
+}
+function loadSaved(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");
+    if(saved&&saved.collection){collection=saved.collection;packCount=Number(saved.packCount)||0;hitCount=Number(saved.hitCount)||0;coins=Number.isFinite(Number(saved.coins))?Math.max(0,Number(saved.coins)):25;return}
+    const old=JSON.parse(localStorage.getItem(LEGACY_COLLECTION)||"{}");
+    Object.values(old).forEach(c=>{collection[c.id]={...c,quantity:Number(c.quantity)||0}});
+    packCount=Number(localStorage.getItem(LEGACY_COUNT)||0);coins=25;
+  }catch(e){console.warn("Gespeicherte Sammlung konnte nicht gelesen werden",e)}
+}
+function updateStats(){
+  const entries=Object.values(collection).filter(c=>c.quantity>0);
+  const totalCards=entries.reduce((n,c)=>n+c.quantity,0);
+  const totalValue=entries.reduce((n,c)=>n+c.quantity*(Number(c.price)||0),0);
+  const best=entries.reduce((n,c)=>Math.max(n,Number(c.price)||0),0);
+  const duplicates=Math.max(0,totalCards-entries.length);
+  $("topPacks").textContent=packCount;$("topCards").textContent=totalCards;
+  $("topValue").textContent=euro(totalValue);$("topHits").textContent=hitCount;$("topCoins").textContent=coins+" 🪙";
+  $("sPacks").textContent=packCount;$("sCards").textContent=totalCards;
+  $("sUnique").textContent=entries.length;$("sDuplicates").textContent=duplicates;
+  $("sHits").textContent=hitCount;$("sBest").textContent=euro(best);
+  $("sValue").textContent=euro(totalValue);
+  $("sAverage").textContent=euro(packCount?totalValue/packCount:0);
+  const percent=allCards.length?Math.min(100,entries.length/allCards.length*100):0;
+  $("collectionProgress").style.width=percent+"%";
+  $("progressText").textContent=`${entries.length} von ${allCards.length||"–"} verschiedenen Karten gesammelt (${percent.toFixed(1)} %)`;
+}
+let availableSets=[];
+let loadToken=0;
+
+function assetWithExtension(url, extension="png"){
+  if(!url)return "";
+  return /\.(png|webp|jpg|jpeg)(\?.*)?$/i.test(url) ? url : `${url}.${extension}`;
+}
+function updatePackArtwork(setDetail, setBrief){
+  const pack=$("packArt"), image=$("packImage"), fallback=$("packFallback");
+  const logo=$("packSetLogo"), title=$("packSetName");
+  const setName=setDetail.name||setBrief.name||"Pokémon";
+  title.textContent=setName.toUpperCase();
+  pack.setAttribute("aria-label",`${setName}-Booster öffnen`);
+  image.hidden=true; image.removeAttribute("src"); pack.classList.remove("has-art");
+  logo.hidden=true; logo.removeAttribute("src");
+  const booster=(setDetail.boosters||[]).find(b=>b&&b.artwork_front);
+  if(booster&&booster.artwork_front){
+    const candidates=[assetWithExtension(booster.artwork_front,"png"),assetWithExtension(booster.artwork_front,"webp"),assetWithExtension(booster.artwork_front,"jpg")];
+    let attempt=0;
+    image.onerror=()=>{attempt++;if(attempt<candidates.length)image.src=candidates[attempt];else{image.hidden=true;pack.classList.remove("has-art");fallback.hidden=false;}};
+    image.onload=()=>{image.hidden=false;fallback.hidden=true;pack.classList.add("has-art");};
+    image.src=candidates[0];
+  }else{
+    const logoBase=setDetail.logo||setBrief.logo;
+    if(logoBase){
+      const candidates=[assetWithExtension(logoBase,"png"),assetWithExtension(logoBase,"webp"),assetWithExtension(logoBase,"jpg")];
+      let attempt=0;
+      logo.onerror=()=>{attempt++;if(attempt<candidates.length)logo.src=candidates[attempt];else logo.hidden=true;};
+      logo.src=candidates[0];logo.hidden=false;
+    }
+    fallback.hidden=false;
+  }
+}
+async function loadSets(){
+  try{
+    $("status").textContent="Pokémon-Erweiterungen werden geladen …";
+    const response=await fetch(API+"/sets");
+    if(!response.ok)throw Error("Die Set-Liste konnte nicht geladen werden.");
+    availableSets=await response.json();
+    availableSets=availableSets.filter(s=>s&&s.id&&s.name)
+      .sort((a,b)=>String(b.releaseDate||"").localeCompare(String(a.releaseDate||""))||a.name.localeCompare(b.name,"de"));
+    const select=$("setSelect");
+    select.innerHTML="";
+    availableSets.forEach(set=>{
+      const option=document.createElement("option");
+      option.value=set.id;
+      const date=set.releaseDate?` · ${set.releaseDate}`:"";
+      option.textContent=set.name+date;
+      select.append(option);
+    });
+    if(!availableSets.length)throw Error("Die API hat keine Erweiterungen zurückgegeben.");
+    const preferred=availableSets.find(s=>s.id==="me2"||/fatale flammen|phantasmal flames/i.test(s.name));
+    select.value=(preferred||availableSets[0]).id;
+    await loadCards(select.value);
+  }catch(err){
+    $("status").textContent="⚠️ "+err.message+" Prüfe deine Internetverbindung und lade die Seite neu.";
+    console.error(err);
+  }
+}
+async function loadCards(setId){
+  const token=++loadToken;
+  busy=true;
+  $("openButton").disabled=true;$("openFiveButton").disabled=true;
+  allCards=[];
+  $("pulledCards").innerHTML='<div class="empty">Lade Karten dieser Erweiterung …</div>';
+  $("status").textContent="Erweiterung wird geladen …";
+  try{
+    const set=availableSets.find(s=>s.id===setId);
+    if(!set)throw Error("Diese Erweiterung wurde nicht gefunden.");
+    const detailResponse=await fetch(API+"/sets/"+encodeURIComponent(set.id));
+    if(!detailResponse.ok)throw Error("Set-Details konnten nicht geladen werden.");
+    const detail=await detailResponse.json();
+    updatePackArtwork(detail,set);
+    // Die Set-Antwort enthält bereits Karten-Kurzinfos samt Bild-URL.
+    // Diese direkt verwenden, damit ein einzelner fehlgeschlagener Karten-Request
+    // nicht dazu führt, dass das ganze Set leer bleibt.
+    const briefCards=Array.isArray(detail.cards)?detail.cards:[];
+    if(!briefCards.length)throw Error("Diese Erweiterung enthält laut API keine Karten.");
+    const results=await Promise.allSettled(briefCards.map(async brief=>{
+      const base={id:brief.id||`${set.id}-${brief.localId||""}`,localId:brief.localId,name:brief.name||"Unbekannte Karte",image:brief.image||""};
+      if(!base.id||!base.image)return base;
+      try{
+        const r=await fetch(API+"/cards/"+encodeURIComponent(base.id));
+        if(!r.ok)return base;
+        const full=await r.json();
+        return {...base,...full,image:full.image||base.image};
+      }catch(_){return base}
+    }));
+    const loaded=results.filter(r=>r.status==="fulfilled").map(r=>r.value)
+      .filter(c=>c&&c.id&&c.image);
+    if(token!==loadToken)return;
+    allCards=loaded;
+    if(!allCards.length)throw Error("Die API hat Karten geliefert, aber keine Bild-URLs. Bitte probiere ein anderes Set oder später erneut.");
+    $("status").textContent=`✨ ${set.name} geladen – ${allCards.length} Karten bereit!`;
+    updateShopLabels();
+    $("pulledCards").innerHTML='<div class="empty">Deine gezogenen Karten erscheinen hier.</div>';
+    $("packValue").textContent="";
+    $("hitBanner").classList.remove("show");
+    updateStats();renderOdds();renderCollection();
+  }catch(err){
+    if(token===loadToken){
+      $("status").textContent="⚠️ "+err.message;
+      $("pulledCards").innerHTML='<div class="empty">Diese Erweiterung konnte nicht geladen werden. Bitte wähle ein anderes Set.</div>';
+      console.error(err);
+    }
+  }finally{
+    if(token===loadToken){busy=false;updateShopLabels();}
+  }
+}
+function pick(pool,fallback){
+  const usable=pool.length?pool:fallback;
+  return usable[Math.floor(Math.random()*usable.length)];
+}
+function currentSet(){return availableSets.find(s=>s.id===$("setSelect").value)||null;}
+function packPrice(set=currentSet()){
+  if(!set)return 5;
+  const name=String(set.name||"").toLocaleLowerCase("de"),id=String(set.id||"").toLowerCase();
+  if(name.includes("evolutions")||id==="xy12")return 15;
+  if(name.includes("wachsendes chaos"))return 5;
+  if(/basis|schwert|schild|karmesin|purpur|kampfstile/.test(name))return 7;
+  if(/151|entwicklungen in paldea|verborgenes schicksal|himmels/.test(name))return 10;
+  return 5;
+}
+function updateShopLabels(){
+  const price=packPrice();
+  $("openButton").textContent=`1 Pack kaufen & öffnen · ${price} 🪙`;
+  $("openFiveButton").textContent=`5 Packs kaufen · ${price*5} 🪙`;
+  $("openButton").disabled=busy||!allCards.length||coins<price;
+  $("openFiveButton").disabled=busy||!allCards.length||coins<price*5;
+}
+function sellValue(card){return ({common:1,uncommon:2,rare:3,double:6,illustration:10,special:15})[classify(card)]||1;}
+function sellOneCard(id,quantity=1){
+  const item=collection[id];if(!item||item.quantity<=0)return;
+  const amount=Math.min(item.quantity,Math.max(1,quantity)),value=sellValue(item)*amount;
+  item.quantity-=amount;if(item.quantity<=0)delete collection[id];coins+=value;
+  persist();renderCollection();$("status").textContent=`Verkauft: ${amount}× Karte für ${value} 🪙.`;
+}
+function sellWholeCollection(){
+  const entries=Object.values(collection).filter(c=>c.quantity>0);
+  if(!entries.length){alert("Deine Sammlung ist leer.");return;}
+  const total=entries.reduce((sum,c)=>sum+sellValue(c)*c.quantity,0);
+  if(!confirm(`Möchtest du alle ${entries.reduce((n,c)=>n+c.quantity,0)} Karten für ${total} In-Game-Münzen verkaufen?`))return;
+  collection={};coins+=total;persist();renderCollection();$("status").textContent=`Deine ganze Sammlung wurde für ${total} 🪙 verkauft.`;
+}
+function makePack(){
+  const pools={};Object.keys(rarityNames).forEach(k=>pools[k]=allCards.filter(c=>classify(c)===k));
+  const goodKeys=["rare","double","illustration","special"];
+  const goodPool=goodKeys.flatMap(k=>pools[k]);
+  const basicPool=[...pools.common,...pools.uncommon],fallback=basicPool.length?basicPool:allCards;
+  const pack=[];let goodCount=0;
+  // Slots 1–7 sind garantiert keine guten Karten.
+  for(let i=0;i<7;i++)pack.push(pick(fallback,allCards));
+  // Gute Karten erst ab Slot 8 und maximal zwei pro Booster.
+  for(let i=7;i<10;i++){
+    if(Math.random()<0.42&&goodCount<2&&goodPool.length){
+      const roll=Math.random()*100;
+      let key=roll<5?"special":roll<22?"illustration":roll<48?"double":"rare";
+      pack.push(pick(pools[key].length?pools[key]:goodPool,goodPool));goodCount++;
+    }else pack.push(pick(fallback,allCards));
+  }
+  return pack;
+}
+function addCard(card){
+  const id=card.id,price=getPrice(card);
+  if(!collection[id])collection[id]={id,name:card.name,image:card.image,rarity:card.rarity||"Unbekannt",price,quantity:0};
+  collection[id].quantity++;
+  collection[id].price=price||collection[id].price||0;
+}
+function cardElement(card,{quantity=null,index=0,clickable=false}={}){
+  const div=document.createElement("article");
+  const r=classify(card);div.className=`card rarity-${r}`;
+  if(index>=0)div.style.animationDelay=Math.min(index*.055,.55)+"s";
+  const img=document.createElement("img");img.src=imageUrl(card);img.alt=card.name||"Pokémon-Karte";img.loading="lazy";
+  img.onerror=()=>{img.alt="Kartenbild nicht verfügbar";img.style.opacity=".25"};
+  const name=document.createElement("h3");name.textContent=card.name||"Unbekannte Karte";
+  const rarity=document.createElement("p");rarity.className="rarity";rarity.textContent=card.rarity||rarityNames[r];
+  const price=document.createElement("p");price.className="price";price.textContent=getPrice(card)>0?euro(getPrice(card)):"Kein Preis verfügbar";
+  div.append(img,name,rarity,price);
+  if(quantity!==null){const q=document.createElement("p");q.className="qty";q.textContent=`Besitz: ${quantity}×`;div.append(q)}
+  if(clickable){div.tabIndex=0;div.setAttribute("role","button");div.title="Karte groß anzeigen";div.addEventListener("click",()=>showLarge(card))}
+  return div;
+}
+function showLarge(card){
+  $("revealCard").innerHTML="";
+  const img=document.createElement("img");img.src=imageUrl(card);img.alt=card.name;$("revealCard").append(img);
+  $("revealName").textContent=card.name;$("revealRarity").textContent=card.rarity||rarityNames[classify(card)];
+  $("revealCounter").textContent="Kartenansicht";
+  $("nextReveal").textContent="Schließen";$("nextReveal").onclick=closeReveal;
+  $("revealOverlay").classList.add("show");
+}
+function closeReveal(){$("revealOverlay").classList.remove("show")}
+function showPage(page){
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===page));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  if(page==="collection")renderCollection();
+  if(page==="stats")updateStats();
+}
+function revealNext(){
+  if(revealIndex>=currentPack.length){closeReveal();$("status").textContent="Booster vollständig geöffnet – viel Spaß mit deinen Karten!";return}
+  const card=currentPack[revealIndex],r=classify(card);
+  $("revealCard").innerHTML="";
+  const img=document.createElement("img");img.src=imageUrl(card);img.alt=card.name;$("revealCard").append(img);
+  $("revealName").textContent=card.name;
+  $("revealRarity").textContent=card.rarity||rarityNames[r];
+  $("revealCounter").textContent=`Karte ${revealIndex+1} von ${currentPack.length}`;
+  $("nextReveal").textContent=revealIndex===currentPack.length-1?"Fertig":"Nächste Karte";
+  revealIndex++;
+}
+function openOne(){
+  const cost=packPrice();if(busy||!allCards.length)return;
+  if(coins<cost){alert(`Du brauchst ${cost} Münzen für dieses Pack. Verkaufe Karten oder wähle ein günstigeres Set.`);return;}
+  coins-=cost;busy=true;$ ("openButton").disabled=true;$ ("openFiveButton").disabled=true;
+  currentPack=makePack();lastPackValue=0;
+  currentPack.forEach(card=>{addCard(card);lastPackValue+=getPrice(card)});
+  const hit=currentPack.some(c=>["double","illustration","special"].includes(classify(c)));
+  if(hit)hitCount++;
+  packCount++;persist();
+  $("pulledCards").innerHTML="";
+  currentPack.forEach((c,i)=>$("pulledCards").append(cardElement(c,{index:i,clickable:true})));
+  $("packValue").textContent="Geschätzter Boosterwert*: "+euro(lastPackValue);
+  $("hitBanner").classList.toggle("show",hit);
+  $("status").textContent=hit?"✨ HIT! Du hast mindestens eine seltene Karte gezogen!":"Booster geöffnet – vielleicht klappt es beim nächsten Mal!";
+  revealIndex=0;
+  $("revealOverlay").classList.add("show");
+  revealNext();
+  renderCollection();busy=false;updateShopLabels();
+}
+function renderCollection(){
+  const container=$("collectionCards");if(!container)return;
+  const term=$("search").value.trim().toLocaleLowerCase("de");
+  const filter=$("rarityFilter").value,sort=$("sortBy").value;
+  let cards=Object.values(collection).filter(c=>c.quantity>0&&c.name.toLocaleLowerCase("de").includes(term));
+  if(filter)cards=cards.filter(c=>classify(c)===filter);
+  cards.sort((a,b)=>{
+    if(sort==="price")return (b.price||0)-(a.price||0);
+    if(sort==="quantity")return b.quantity-a.quantity;
+    if(sort==="rarity")return rarityOrder[classify(b)]-rarityOrder[classify(a)];
+    return a.name.localeCompare(b.name,"de");
+  });
+  container.innerHTML="";
+  if(!cards.length){container.innerHTML='<div class="empty" style="grid-column:1/-1">Keine Karten gefunden. Öffne Booster oder ändere deine Filter.</div>';return}
+  cards.forEach((c,i)=>{
+    const card={...c,pricing:{cardmarket:{avg:c.price||0}}};
+    const el=cardElement(card,{quantity:c.quantity,index:i,clickable:true});
+    const sell=document.createElement("button");sell.className="secondary";sell.textContent=`1× verkaufen · ${sellValue(c)} 🪙`;
+    sell.addEventListener("click",e=>{e.stopPropagation();sellOneCard(c.id,1)});el.append(sell);
+    if(c.quantity>1){const sellAll=document.createElement("button");sellAll.className="secondary";sellAll.textContent=`Alle (${c.quantity}) verkaufen · ${sellValue(c)*c.quantity} 🪙`;
+      sellAll.addEventListener("click",e=>{e.stopPropagation();sellOneCard(c.id,c.quantity)});el.append(sellAll);}
+    container.append(el);
+  });
+}
+function renderOdds(){
+  const list=$("oddsList");list.innerHTML="";
+  odds.forEach(o=>{
+    const row=document.createElement("div");row.className="odds-row";
+    const label=document.createElement("span");label.textContent=o.label;
+    const track=document.createElement("div");track.className="odds-track";
+    const bar=document.createElement("span");bar.style.width=o.chance+"%";track.append(bar);
+    const val=document.createElement("strong");val.textContent=(o.chance.toLocaleString("de-DE"))+" %";
+    row.append(label,track,val);list.append(row);
+  });
+  const note=document.createElement("p");note.className="tiny";note.textContent="Die ersten 7 Karten sind immer häufig oder nicht so häufig. Gute Karten können erst ab Karte 8 erscheinen und sind auf maximal 2 pro Pack begrenzt.";list.append(note);
+}
+function exportCollection(){
+  const data={app:"Fatale Flammen Simulator",version:3,exportedAt:new Date().toISOString(),collection,packCount,hitCount,coins};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="fatale-flammen-sammlung.json";a.click();URL.revokeObjectURL(url);
+}
+function importCollection(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      const incoming=data.collection||data;
+      if(!incoming||typeof incoming!=="object"||Array.isArray(incoming))throw Error("Ungültiges Backup.");
+      Object.values(incoming).forEach(c=>{
+        if(!c||!c.id||!c.name) return;
+        const qty=Math.max(0,Number(c.quantity)||0);
+        if(!qty)return;
+        if(collection[c.id])collection[c.id].quantity+=qty;
+        else collection[c.id]={id:String(c.id),name:String(c.name),image:String(c.image||""),rarity:String(c.rarity||""),price:Number(c.price)||0,quantity:qty};
+      });
+      if(data.packCount!==undefined)packCount=Math.max(packCount,Number(data.packCount)||0);
+      if(data.hitCount!==undefined)hitCount=Math.max(hitCount,Number(data.hitCount)||0);
+      if(data.coins!==undefined)coins=Math.max(coins,Number(data.coins)||0);
+      persist();renderCollection();alert("Backup wurde importiert.");
+    }catch(e){alert("Import fehlgeschlagen: "+e.message)}
+    $("importFile").value="";
+  };
+  reader.readAsText(file);
+}
+function clearCollection(){
+  if(!confirm("Möchtest du wirklich deine komplette Sammlung und Statistiken löschen? Diese Aktion kann nicht rückgängig gemacht werden."))return;
+  collection={};packCount=0;hitCount=0;coins=25;persist();renderCollection();
+  $("pulledCards").innerHTML='<div class="empty">Öffne deinen ersten Booster!</div>';$("packValue").textContent="";
+}
+document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+$("openButton").addEventListener("click",openOne);
+$("packArt").addEventListener("click",openOne);
+$("packArt").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openOne()}});
+$("openFiveButton").addEventListener("click",()=>{
+  const cost=packPrice()*5;if(busy||!allCards.length)return;
+  if(coins<cost){alert(`Du brauchst ${cost} Münzen für 5 Packs.`);return;}coins-=cost;
+  for(let i=0;i<5;i++){
+    const pack=makePack();
+    pack.forEach(addCard);
+    if(pack.some(c=>["double","illustration","special"].includes(classify(c))))hitCount++;
+    packCount++;
+  }
+  persist();renderCollection();
+  $("status").textContent=`5 Booster wurden für ${cost} 🪙 gekauft und geöffnet.`;updateShopLabels();
+  $("pulledCards").innerHTML='<div class="empty">5 Booster geöffnet. Deine neuen Karten findest du in deiner Sammlung.</div>';
+  $("packValue").textContent="";
+});
+["search","rarityFilter","sortBy"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",renderCollection));
+$("exportButton").addEventListener("click",exportCollection);
+$("importButton").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",e=>{if(e.target.files[0])importCollection(e.target.files[0])});
+$("clearButton").addEventListener("click",clearCollection);
+$("nextReveal").addEventListener("click",()=>{if(revealIndex>=currentPack.length)closeReveal();else revealNext()});
+$("revealOverlay").addEventListener("click",e=>{if(e.target===$("revealOverlay"))closeReveal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeReveal()});
+$("setSelect").addEventListener("change",e=>{updateShopLabels();loadCards(e.target.value)});
+$("sellAllButton").addEventListener("click",sellWholeCollection);
+loadSaved();updateStats();renderOdds();updateShopLabels();loadSets();
+</script>
+</body>
+</html>
